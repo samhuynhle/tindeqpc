@@ -1,0 +1,3 @@
+"""
+TindeqPC Standalone Package
+"""

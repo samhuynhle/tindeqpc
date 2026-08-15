@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Just a Dude's Tindeq | Live Force Analytics</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header / Navigation Bar -->
+        <header class="top-nav">
+            <div class="logo-group">
+                <div class="logo-icon">🤙</div>
+                <div>
+                    <h1 class="logo-title">JUST A DUDE'S <span class="highlight">TINDEQ</span></h1>
+                    <p class="logo-subtitle">Real-Time Force Telemetry & Training Analytics</p>
+                </div>
+            </div>
+            
+            <div class="status-bar">
+                <div class="status-badge" id="ble-status">
+                    <span class="status-dot disconnected"></span>
+                    <span id="ble-status-text">Disconnected</span>
+                </div>
+                <button class="btn btn-primary" id="btn-scan-connect">
+                    <span class="btn-icon">📶</span> Connect Progressor BLE
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Workspace Grid -->
+        <main class="dashboard-grid">
+            
+            <!-- Left Column: Gauge & Primary Controls -->
+            <section class="card gauge-card">
+                <div class="card-header">
+                    <h2>LIVE FORCE GAUGE</h2>
+                    <span class="battery-tag" id="battery-indicator">🔋 100%</span>
+                </div>
+                
+                <div class="gauge-container">
+                    <svg class="gauge-svg" viewBox="0 0 200 160">
+                        <defs>
+                            <linearGradient id="gaugeGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#4facfe" />
+                                <stop offset="50%" stop-color="#00f2fe" />
+                                <stop offset="100%" stop-color="#ff4b2b" />
+                            </linearGradient>
+                        </defs>
+                        <!-- Background Track -->
+                        <path d="M 30 140 A 70 70 0 1 1 170 140" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="14" stroke-linecap="round"/>
+                        <!-- Value Arc -->
+                        <path id="gauge-arc" d="M 30 140 A 70 70 0 1 1 170 140" fill="none" stroke="url(#gaugeGradient)" stroke-width="14" stroke-linecap="round" stroke-dasharray="300" stroke-dashoffset="300"/>
+                        <!-- Text Display -->
+                        <text x="100" y="95" class="gauge-value" id="gauge-force-val">0.0</text>
+                        <text x="100" y="118" class="gauge-unit">KILOGRAMS (KG)</text>
+                    </svg>
+                </div>
+
+                <div class="unit-toggle-group">
+                    <button class="unit-btn active" data-unit="kg">KG</button>
+                    <button class="unit-btn" data-unit="lbs">LBS</button>
+                    <button class="unit-btn" data-unit="N">N</button>
+                </div>
+
+                <div class="quick-actions">
+                    <button class="btn btn-action btn-tare" id="btn-tare">
+                        <span>🎯</span> TARE / ZERO
+                    </button>
+                </div>
+            </section>
+
+            <!-- Right Top: Live Telemetry Canvas Chart -->
+            <section class="card chart-card">
+                <div class="card-header">
+                    <h2>HIGH-FREQUENCY FORCE TELEMETRY (80 Hz)</h2>
+                    <div class="chart-stats">
+                        <span class="live-fps" id="live-fps">80 FPS</span>
+                    </div>
+                </div>
+
+                <div class="canvas-wrapper">
+                    <canvas id="forceCanvas"></canvas>
+                </div>
+            </section>
+
+            <!-- Metrics Summary Cards Grid -->
+            <section class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-icon">🔥</div>
+                    <div class="metric-info">
+                        <span class="metric-label">PEAK FORCE</span>
+                        <span class="metric-value" id="val-peak">0.0 <small class="unit-label">kg</small></span>
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-icon">⚡</div>
+                    <div class="metric-info">
+                        <span class="metric-label">RFD (100ms)</span>
+                        <span class="metric-value" id="val-rfd100">0 <small class="unit-label">kg/s</small></span>
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-icon">📈</div>
+                    <div class="metric-info">
+                        <span class="metric-label">RFD (200ms)</span>
+                        <span class="metric-value" id="val-rfd200">0 <small class="unit-label">kg/s</small></span>
+                    </div>
+                </div>
+
+                <div class="metric-card highlight-card">
+                    <div class="metric-icon">⏱️</div>
+                    <div class="metric-info">
+                        <span class="metric-label">REP TIMER / STATE</span>
+                        <span class="metric-value" id="val-timer">IDLE</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Protocol & Session Settings Card -->
+            <section class="card protocol-card">
+                <div class="card-header">
+                    <h2>TEST PROTOCOLS & SESSION LOGGING</h2>
+                </div>
+
+                <div class="protocol-controls">
+                    <div class="input-group">
+                        <label>Select Protocol</label>
+                        <select id="protocol-select" class="form-control">
+                            <option value="Free Pull">Free Pull (Continuous Stream)</option>
+                            <option value="Max Hang (5s)">Max Hang (5s All-Out Peak)</option>
+                            <option value="RFD Explosive">RFD Explosive (Rapid Impulse)</option>
+                            <option value="Repeaters (7s/3s)">Repeaters (7s Pull / 3s Rest x 6)</option>
+                            <option value="Critical Force">Critical Force (7s Pull / 3s Rest x 24)</option>
+                        </select>
+                    </div>
+
+                    <div class="input-group">
+                        <label>Hand</label>
+                        <select id="hand-select" class="form-control">
+                            <option value="Right">Right Hand</option>
+                            <option value="Left">Left Hand</option>
+                            <option value="Both">Both Hands</option>
+                        </select>
+                    </div>
+
+                    <div class="input-group">
+                        <label>Edge Size</label>
+                        <select id="edge-select" class="form-control">
+                            <option value="20">20mm (Standard)</option>
+                            <option value="15">15mm Small Edge</option>
+                            <option value="10">10mm Micro Edge</option>
+                            <option value="Jug">Jug / Bar</option>
+                        </select>
+                    </div>
+
+                    <div class="input-group">
+                        <label>Grip Type</label>
+                        <select id="grip-select" class="form-control">
+                            <option value="Half Crimp">Half Crimp</option>
+                            <option value="Full Crimp">Full Crimp</option>
+                            <option value="Open Hand">Open Drag / Hand</option>
+                            <option value="Pinch">Pinch Grip</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="protocol-actions">
+                    <button class="btn btn-primary btn-large" id="btn-start-protocol">
+                        ▶ START PROTOCOL
+                    </button>
+                    <button class="btn btn-danger btn-large" id="btn-stop-save" disabled>
+                        💾 STOP & SAVE SESSION CSV
+                    </button>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
